@@ -1,0 +1,15 @@
+--index-url https://download.pytorch.org/whl/cpu
+--extra-index-url https://pypi.org/simple
+
+torch==2.2.2
+torchvision==0.17.2
+ultralytics==8.0.136
+opencv-python-headless
+numpy==1.26.4
+fastapi
+uvicorn
+pydantic
+requests
+py-cpuinfo
+setuptools<81
+redis
