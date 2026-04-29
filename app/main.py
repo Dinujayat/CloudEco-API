@@ -1,16 +1,45 @@
 import asyncio
 from fastapi import FastAPI, HTTPException
 from app.schemas import ImgRequest, PredictedResponse, AnnotatedResponse
-from app.inference import image_prediction, annotate_image
+from app.inference import image_prediction, annotate_image, model
+from app.cache import is_redis_available
 
 
 app = FastAPI(title = "CloudEco Wildfire Detection API")
 
 # to check if the api is running 
-@app.get("/api/health")
-async def health_check():
-    return {"status": "ok"}
+@app.get("/api/health/live")
+async def liveness_check():
+    return {"status": "alive"}
 
+# to check if the model is loaded and Redis cache is available for the prediction and annotation endpoints.
+@app.get("/api/health/ready")
+async def readiness_check():
+    if model is None:
+        raise HTTPException(
+            status_code = 503, 
+            detail = "Model is not loaded yet."
+        )
+    
+    try:
+        redis_ok = await asyncio.to_thread(is_redis_available)
+        if not redis_ok:
+            raise HTTPException(
+                status_code = 503, 
+                detail = "Redis cache is not available."
+            )
+    except Exception as error:
+        raise HTTPException(
+            status_code = 503, 
+            detail = f"Redis cache is not available: {str(error)}"
+        )
+    return {
+        "status": "ready",
+        "model": "loaded",
+        "redis": "available"
+    }
+
+    
 
 # endpoint for getting the predicted results.
 @app.post("/api/predict", response_model = PredictedResponse)

@@ -9,8 +9,14 @@ CACHE_TTL_SECONDS = 300 # 5 minutes
 redis_client = redis.Redis(
     host=REDIS_HOST, 
     port=REDIS_PORT, 
-    decode_responses=True
+    decode_responses=True,
+    socket_connect_timeout = 2,
+    socket_timeout = 2 # Set a timeout for Redis operations to prevent hanging if Redis is unavailable
 )
+
+def is_redis_available() -> bool:
+    # checks if the Redis server is available by sending a ping command.
+    return redis_client.ping()
 
 def get_cached_prediction(cache_key: str):
     # retrieves the cached prediction result from Redis using the cache key. 
