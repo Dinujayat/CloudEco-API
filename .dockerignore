@@ -4,3 +4,12 @@ __pycache__/
 .git/
 .DS_Store
 test_images/
+.gitignore
+infra/terraform/
+.terraform/
+*.tf
+*.tfvars
+infra/ansible/
+k8s/
+*.log
+*.md
