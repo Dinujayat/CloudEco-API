@@ -1,0 +1,33 @@
+- name: Deploy Kubernetes application
+  hosts: k8s_master
+  become: yes # run command with root privileges/sudo
+
+  tasks:
+  # Copy the Kubernetes manifest files for the Redis and API deployments to the master node, setting appropriate ownership and permissions.
+    - name: Copy Kubernetes manifests to master
+      copy:
+        src: ../../k8s/
+        dest: /home/ubuntu/k8s/
+        owner: ubuntu
+        group: ubuntu
+        mode: '0644'
+
+    # Apply the Kubernetes manifest for the Redis deployment to create the Redis service and deployment in the cluster.
+    - name: Apply Redis manifest
+      become_user: ubuntu
+      command: kubectl apply -f /home/ubuntu/k8s/redis.yaml
+
+    # Apply the Kubernetes manifest for the API deployment to create the API service and deployment in the cluster.
+    - name: Apply API manifest
+      become_user: ubuntu
+      command: kubectl apply -f /home/ubuntu/k8s/api.yaml
+
+    # Restart the API deployment to pull the latest image, ensuring that the API service is running with the most recent version of the application.
+    - name: Restart API deployment to pull latest image
+      become_user: ubuntu
+      command: kubectl rollout restart deployment cloudeco-api
+
+    # Wait for the API deployment to complete its rollout, ensuring that the API service is fully operational before proceeding with any further tasks or checks.
+    - name: Wait for API rollout
+      become_user: ubuntu
+      command: kubectl rollout status deployment cloudeco-api

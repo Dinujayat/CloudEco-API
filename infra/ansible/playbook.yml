@@ -1,0 +1,128 @@
+- name: Prepare all Kubernetes nodes
+  hosts: k8s_cluster
+  become: yes # run command with root privileges/sudo
+  tasks:
+    - name: Update apt cache # Ensure the package list is up to date before installing packages.
+      apt:
+        update_cache: yes
+    - name: Install required system packages # Install necessary packages for Kubernetes and containerd.
+      apt:
+        name: 
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - gpg
+          - containerd
+        state: present
+
+    - name: Disable swap immediately # Turn off swap space immediately.
+      command: swapoff -a
+    - name: Disable swap permanently # Remove swap from fstab to prevent it from being enabled on reboot.
+      replace:
+        path: /etc/fstab
+        regexp: '^([^#].*\sswap\s.*)$'
+        replace: '# \1'
+    
+    # Ensure necessary kernel modules are loaded for Kubernetes networking and containerd.
+    - name: Load necessary kernel modules
+      copy:
+        dest: /etc/modules-load.d/k8s.conf
+        content: |
+          overlay
+          br_netfilter
+
+    # Load the overlay kernel module for containerd.
+    - name: apply overlay module 
+      modprobe:
+        name: overlay
+        state: present
+
+    # Load the br_netfilter module for Kubernetes networking.
+    - name: Apply br_netfilter module 
+      modprobe:
+        name: br_netfilter
+        state: present
+
+    # Configure Kubernetes networking sysctl settings.
+    - name: Configure Kubernetes networking sysctl
+      copy:
+        dest: /etc/sysctl.d/k8s.conf
+        content: |
+          net.bridge.bridge-nf-call-ip6tables = 1
+          net.bridge.bridge-nf-call-iptables = 1
+          net.ipv4.ip_forward = 1
+      
+    # Apply the sysctl settings immediately.
+    - name: Apply sysctl settings
+      command: sysctl --system
+
+    # Install and configure containerd as the container runtime for Kubernetes.
+    - name: Create containerd configuration directory
+      file:
+        path: /etc/containerd
+        state: directory
+
+    # Generate the default containerd configuration file.
+    - name: Generate default containerd configuration
+      shell: containerd config default > /etc/containerd/config.toml
+
+    # Configure containerd to use the systemd cgroup driver, which is recommended for Kubernetes.
+    - name: Use systemd cgroup driver for containerd
+      replace:
+        path: /etc/containerd/config.toml
+        regexp: 'SystemdCgroup = false'
+        replace: 'SystemdCgroup = true'
+
+    # Restart containerd to apply the new configuration and enable it to start on boot.
+    - name: Restart and enable containerd
+      systemd:
+        name: containerd
+        state: restarted
+        enabled: yes
+
+    # Create the directory for storing apt keyrings if it doesn't already exist.
+    - name: Create apt keyrings directory 
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    # Download the GPG key for the Kubernetes apt repository and save it in the keyrings directory.
+    - name: Download Kubernetes package signing key 
+      shell: |
+        curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key | gpg --dearmor -o /etc/apt/keyrings/kubernetes-archive-keyring.gpg
+      args:
+        creates: /etc/apt/keyrings/kubernetes-archive-keyring.gpg
+        
+
+    # Add the Kubernetes apt repository to the system's sources list, referencing the downloaded GPG key for package verification.
+    - name: Add Kubernetes apt repository 
+      copy:
+        dest: /etc/apt/sources.list.d/kubernetes.list
+        content: | 
+          deb [signed-by=/etc/apt/keyrings/kubernetes-archive-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /
+
+    # Update the package list again to include the new Kubernetes repository.
+    - name: Update apt cache after adding Kubernetes repo 
+      apt:
+        update_cache: yes
+
+    # Install kubelet, kubeadm, and kubectl packages from the Kubernetes repository.
+    - name: Install Kubernetes tools 
+      apt:
+        name: 
+          - kubelet
+          - kubeadm
+          - kubectl
+        state: present
+
+    # Prevent kubelet, kubeadm, and kubectl from being automatically updated, which can help maintain cluster stability.
+    - name: Hold Kubernetes packages 
+      command: apt-mark hold kubelet kubeadm kubectl
+
+    # Enable the kubelet service to start on boot, ensuring that the Kubernetes node can join the cluster and run workloads after a reboot.
+    - name: Enable kubelet 
+      systemd:
+        name: kubelet
+        enabled: yes
+        

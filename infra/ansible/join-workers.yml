@@ -1,0 +1,17 @@
+- name: Join workers to cluster
+  hosts: k8s_workers
+  become: yes # run command with root privileges/sudo
+
+  tasks:
+  # Generate a fresh kubeadm join command on the master node to ensure that worker nodes can join the cluster successfully, even if the original join command has expired.
+    - name: Generate fresh join command on master 
+      command: kubeadm token create --print-join-command
+      register: join_command
+      delegate_to: "{{ groups['k8s_master'][0] }}"
+      run_once: true
+
+  # Execute the kubeadm join command on each worker node to join them to the Kubernetes cluster.
+    - name: Join worker nodes to cluster 
+      command: "{{ join_command.stdout }}"
+      args:
+        creates: /etc/kubernetes/kubelet.conf

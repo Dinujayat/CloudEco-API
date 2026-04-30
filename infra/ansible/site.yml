@@ -1,0 +1,6 @@
+# This is the main Ansible playbook that orchestrates the deployment of the Kubernetes cluster and application. 
+# It imports other playbooks that handle specific tasks such as initializing the master node, joining worker nodes, and deploying the application.
+- import_playbook: playbook.yml
+- import_playbook: init-master.yml
+- import_playbook: join-workers.yml
+- import_playbook: deploy-app.yml
