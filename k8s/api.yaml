@@ -36,15 +36,15 @@ spec:
           httpGet:
             path: /api/health/ready
             port: 8000
-          initialDelaySeconds: 45
+          initialDelaySeconds: 90
           periodSeconds: 10
           timeoutSeconds: 10
-          failureThreshold: 12
+          failureThreshold: 18
         livenessProbe:
           httpGet:
             path: /api/health/live
             port: 8000
-          initialDelaySeconds: 90
+          initialDelaySeconds: 120
           periodSeconds: 20
           timeoutSeconds: 10
           failureThreshold: 5

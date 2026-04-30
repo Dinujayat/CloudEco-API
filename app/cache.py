@@ -10,8 +10,8 @@ redis_client = redis.Redis(
     host=REDIS_HOST, 
     port=REDIS_PORT, 
     decode_responses=True,
-    socket_connect_timeout = 2,
-    socket_timeout = 2 # Set a timeout for Redis operations to prevent hanging if Redis is unavailable
+    socket_connect_timeout = 1, 
+    socket_timeout = 1 # Set a timeout for Redis operations to prevent hanging if Redis is unavailable
 )
 
 def is_redis_available() -> bool:
