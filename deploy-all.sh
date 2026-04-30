@@ -25,5 +25,22 @@ k8s_master
 k8s_workers
 EOF
 
+echo "Inventory generated."
+
+echo "===== Wait for SSH readiness ====="
+
+for host in "$MASTER_IP" "$WORKER1_IP" "$WORKER2_IP"; do
+  echo "Waiting for SSH on $host..."
+  until ssh -o StrictHostKeyChecking=no -o ConnectTimeout=5 -i ~/.ssh/gcp_key ubuntu@$host "echo ready" >/dev/null 2>&1; do
+    sleep 5
+  done
+  echo "$host is ready!"
+done
+
+echo "===== Test Ansible Connectivity ====="
 ansible all -i inventory.ini -m ping --private-key ~/.ssh/gcp_key
+
+echo "===== Run Full Ansible Deployment ====="
 ansible-playbook -i inventory.ini site.yml --private-key ~/.ssh/gcp_key
+
+echo "===== DEPLOYMENT COMPLETE ====="
