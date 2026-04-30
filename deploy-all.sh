@@ -10,6 +10,11 @@ WORKER_IPS=$(terraform output -json worker_public_ips)
 WORKER1_IP=$(echo "$WORKER_IPS" | python3 -c "import sys,json; print(json.load(sys.stdin)[0])")
 WORKER2_IP=$(echo "$WORKER_IPS" | python3 -c "import sys,json; print(json.load(sys.stdin)[1])")
 
+echo "===== Cleaning old SSH keys ====="
+ssh-keygen -R "$MASTER_IP" || true
+ssh-keygen -R "$WORKER1_IP" || true
+ssh-keygen -R "$WORKER2_IP" || true
+
 cd ../ansible
 
 cat > inventory.ini <<EOF
