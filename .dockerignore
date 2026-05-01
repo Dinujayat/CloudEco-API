@@ -13,3 +13,5 @@ infra/ansible/
 k8s/
 *.log
 *.md
+load_tests/
+*.csv
