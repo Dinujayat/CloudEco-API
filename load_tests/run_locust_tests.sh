@@ -3,7 +3,7 @@
 HOST="http://35.189.62.149:30007"
 LOCUST_FILE="locustfile.py"
 
-PODS=2
+PODS=6
 
 OUTPUT_FILE="summary_pods_${PODS}.csv"
 
