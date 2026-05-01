@@ -15,3 +15,4 @@ k8s/
 *.md
 load_tests/
 *.csv
+README.md
